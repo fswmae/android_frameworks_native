@@ -255,17 +255,23 @@ public:
         // Whether the display is about to be powered on, or has been in PowerMode::ON
         // within the timeout of DisplayPowerTimer.
         bool powerOnImminent = false;
+        // Whether the display is currently in PowerMode::ON (awake, screen on).
+        // Idle while awake floors the rate at 24 Hz; idle while dozing (AOD) or
+        // off keeps the absolute lowest rate.
+        bool displayAwake = false;
 
         bool shouldEmitEvent() const { return !idle; }
 
         bool operator==(GlobalSignals other) const {
             return touch == other.touch && idle == other.idle &&
-                    powerOnImminent == other.powerOnImminent;
+                    powerOnImminent == other.powerOnImminent &&
+                    displayAwake == other.displayAwake;
         }
 
         auto toString() const {
             return ftl::Concat("{touch=", touch, ", idle=", idle,
-                               ", powerOnImminent=", powerOnImminent, '}');
+                               ", powerOnImminent=", powerOnImminent,
+                               ", displayAwake=", displayAwake, '}');
         }
     };
 

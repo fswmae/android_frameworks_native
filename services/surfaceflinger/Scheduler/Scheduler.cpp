@@ -1754,9 +1754,17 @@ GlobalSignals Scheduler::makeGlobalSignals(PhysicalDisplayId displayId) const {
                     .transform([](const TimerState& state) { return state == TimerState::Expired; })
                     .value_or(false);
 
+    const bool displayAwake =
+            mPolicy.displayPowerModes.get(displayId)
+                    .transform([](const auto& powerMode) {
+                        return powerMode == hal::PowerMode::ON;
+                    })
+                    .value_or(false);
+
     return {.touch = mTouchTimer && mPolicy.touch == TouchState::Active,
             .idle = displayIdle,
-            .powerOnImminent = powerOnImminent};
+            .powerOnImminent = powerOnImminent,
+            .displayAwake = displayAwake};
 }
 
 FrameRateMode Scheduler::getPreferredDisplayMode() {

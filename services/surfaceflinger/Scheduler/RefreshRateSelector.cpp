@@ -795,10 +795,14 @@ auto RefreshRateSelector::getRankedFrameRatesLocked(const std::vector<LayerRequi
         !(policy->primaryRangeIsSingleRate() && hasExplicitVoteLayers)) {
         ALOGV("Idle");
         const auto idleAnchorGroup = activeMode.getGroup();
+        // Idle while the display is awake (screen on, content static): floor at
+        // the lowest >=24 Hz mode so the return to content is a small step.
+        // Idle while dozing (AOD) or off: keep the native floor.
+        const auto idleFloor = signals.displayAwake ? 24_Hz : kMinSupportedFrameRate;
         auto idleBestMode = mPrimaryFrameRates.end();
         for (auto it = mPrimaryFrameRates.begin(); it != mPrimaryFrameRates.end(); ++it) {
             if (it->modePtr->getGroup() != idleAnchorGroup) continue;
-            if (isStrictlyLess(it->fps, kMinSupportedFrameRate)) continue;
+            if (isStrictlyLess(it->fps, idleFloor)) continue;
             if (idleBestMode == mPrimaryFrameRates.end() ||
                 isStrictlyLess(it->fps, idleBestMode->fps)) {
                 idleBestMode = it;
@@ -812,7 +816,7 @@ auto RefreshRateSelector::getRankedFrameRatesLocked(const std::vector<LayerRequi
             ranking = rankFrameRates(idleAnchorGroup, RefreshRateOrder::Ascending);
         }
         SFTRACE_FORMAT_INSTANT("%s (Idle)", to_string(ranking.front().frameRateMode.fps).c_str());
-        return {ranking, GlobalSignals{.idle = true}};
+        return {ranking, GlobalSignals{.idle = true, .displayAwake = signals.displayAwake}};
     }
 
     if (layers.empty() || noVoteLayers == layers.size()) {
